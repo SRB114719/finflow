@@ -1,0 +1,44 @@
+{
+  "seed": 42,
+  "currency": "INR",
+  "reference_start_utc": "2026-01-01T00:00:00Z",
+  "files": {
+    "payments": "payments.csv",
+    "refunds": "refunds.csv",
+    "settlements": "settlements.csv"
+  },
+  "row_counts": {
+    "payments": 107,
+    "refunds": 14,
+    "settlements": 79
+  },
+  "anomalies": {
+    "duplicate_payment_rows": 3,
+    "duplicate_transaction_ids": [
+      "TXN-000028",
+      "TXN-000060",
+      "TXN-000051"
+    ],
+    "invalid_payment_rows": 4,
+    "invalid_payment_row_indices": [
+      103,
+      104,
+      105,
+      106
+    ],
+    "over_refund_transaction_ids": [
+      "TXN-000053",
+      "TXN-000047"
+    ],
+    "settlement_mismatch_transaction_ids": [
+      "TXN-000033",
+      "TXN-000032"
+    ],
+    "missing_settlement_transaction_ids": [
+      "TXN-000004"
+    ],
+    "orphan_settlement_ids": [
+      "STL-ORPHAN-000001"
+    ]
+  }
+}
