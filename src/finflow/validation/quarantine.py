@@ -16,7 +16,12 @@ class QuarantineResult:
     rejected_count: int
 
 
-def validate_and_quarantine_run(engine: Engine, run_id: int) -> QuarantineResult:
+def validate_and_quarantine_run(
+    engine: Engine,
+    run_id: int,
+    *,
+    load_valid_payments: bool = True,
+) -> QuarantineResult:
     """Validate raw_records for a run_id, load valid payments, and quarantine invalid rows."""
     with engine.begin() as conn:
         run_exists = conn.execute(
@@ -64,7 +69,7 @@ def validate_and_quarantine_run(engine: Engine, run_id: int) -> QuarantineResult
             if item.record_type == "PAYMENT" and isinstance(item.record, PaymentRecord)
         ]
 
-        if valid_payment_params:
+        if load_valid_payments and valid_payment_params:
             conn.execute(
                 text(
                     "INSERT INTO payments ("

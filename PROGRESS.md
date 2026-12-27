@@ -1,6 +1,6 @@
 # FinFlow Progress
 
-- **Current Milestone:** M8 — Read-Only Reporting Queries & Streamlit Dashboard
+- **Current Milestone:** M9 — End-to-End Orchestration & Airflow DAG
 - **Status:** Completed
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
@@ -60,6 +60,13 @@
 - [x] Created read-only Streamlit dashboard `src/finflow/dashboard/app.py` with KPI cards, tables, and clear offline/unconfigured DB messaging
 - [x] Added `tests/unit/test_reporting.py` and `tests/integration/test_reporting_queries.py` (gracefully skipping when Postgres is unreachable)
 
+## M9 Checklist
+- [x] Added optional `[orchestration]` extra (`apache-airflow>=2.9`) in `pyproject.toml`
+- [x] Created `src/finflow/orchestration/runner.py` (`PipelineBatchConfig`, `PipelineBatchSummary`, `run_pipeline_batch`) chaining M3 → M4 → M5 → M6 → M7
+- [x] Created `src/finflow/orchestration/cli.py` invocable via `python -m finflow.orchestration.cli`
+- [x] Created Airflow DAG `dags/finflow_daily_pipeline.py` wrapping the same stage functions with retries, dependencies, and optional Airflow imports
+- [x] Added `tests/unit/test_orchestration.py` and `tests/integration/test_full_pipeline.py` (gracefully skipping when Postgres is unreachable)
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
@@ -69,3 +76,4 @@
 - 2026-12-27: Completed M6 refunds, reversals, and balance invariants with forward migration `004_refunds_reversals.sql`; non-`FAILED` cumulative refunds are capped at `payment.amount_paise` in integer paise and violations are quarantined in `rejected_records`. Deferring M7–M9.
 - 2026-12-27: Completed M7 settlement reconciliation with forward migration `005_settlement_reconciliation.sql`; settlements are matched in integer paise against `payments` minus non-`FAILED` `refunds`, persisting breaks (`MISSING_PAYMENT`, `AMOUNT_MISMATCH`, `CURRENCY_MISMATCH`, `FEE_DISCREPANCY`, `SETTLEMENT_CONFLICT`) in `reconciliation_breaks`. Deferring M8 Streamlit and M9 Airflow.
 - 2026-12-27: Completed M8 read-only reporting queries and Streamlit dashboard with zero-float integer-paise INR formatting and optional `[dashboard]` extra. Deferring M9 Airflow DAGs and M10 final hardening.
+- 2026-12-27: Completed M9 end-to-end pipeline orchestration and optional-Airflow DAG (`dags/finflow_daily_pipeline.py`); added `load_valid_payments=False` option on M4's `validate_and_quarantine_run` so M4 quarantines invalid payment rows while M5 owns `payments` insertion and conflict classification. Deferring M10 final hardening.
