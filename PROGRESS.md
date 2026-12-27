@@ -1,6 +1,6 @@
 # FinFlow Progress
 
-- **Current Milestone:** M6 — Refunds, Reversals & Balance Invariants
+- **Current Milestone:** M7 — Settlement Reconciliation
 - **Status:** Completed
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
@@ -46,6 +46,13 @@
 - [x] Added CLI runner `src/finflow/refunds/cli.py` (`python -m finflow.refunds.cli --run-id <run_id>`)
 - [x] Added `tests/unit/test_refunds.py` and `tests/integration/test_refunds_invariants.py` (gracefully skipping when Postgres is unreachable)
 
+## M7 Checklist
+- [x] Added forward migration `sql/migrations/005_settlement_reconciliation.sql` (`settlements` + `reconciliation_breaks` tables with `BIGINT` integer paise, `CHECK` constraints, `TIMESTAMPTZ`, and indexes without modifying `001`–`004`)
+- [x] Created `src/finflow/reconciliation/engine.py` implementing integer-paise settlement matching, exact vs. conflicting duplicate `settlement_id`, and explicit break classification (`MISSING_PAYMENT`, `AMOUNT_MISMATCH`, `CURRENCY_MISMATCH`, `FEE_DISCREPANCY`, `SETTLEMENT_CONFLICT`)
+- [x] Created `src/finflow/reconciliation/loader.py` validating `SETTLEMENT` rows from `raw_records`, quarantining invalid rows, inserting settlements idempotently, and persisting `reconciliation_breaks`
+- [x] Added CLI runner `src/finflow/reconciliation/cli.py` (`python -m finflow.reconciliation.cli --run-id <run_id>`)
+- [x] Added `tests/unit/test_reconciliation.py` and `tests/integration/test_settlement_reconciliation.py` (gracefully skipping when Postgres is unreachable)
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
@@ -53,3 +60,4 @@
 - 2026-12-27: Completed M4 Pydantic validation and `rejected_records` quarantine; using `ON CONFLICT (transaction_id) DO NOTHING` on `payments` inserts so M4 handles duplicate sample rows safely while deferring M5 deduplication conflict policies, M6 refunds, M7 reconciliation, M8 Streamlit, and M9 Airflow.
 - 2026-12-27: Completed M5 deduplication and idempotency with forward migration `003_dedup_conflicts.sql`; exact duplicates are skipped idempotently and conflicting duplicates are logged to `duplicate_conflicts` and quarantined in `rejected_records` without overwriting `payments`. Deferring M6–M9.
 - 2026-12-27: Completed M6 refunds, reversals, and balance invariants with forward migration `004_refunds_reversals.sql`; non-`FAILED` cumulative refunds are capped at `payment.amount_paise` in integer paise and violations are quarantined in `rejected_records`. Deferring M7–M9.
+- 2026-12-27: Completed M7 settlement reconciliation with forward migration `005_settlement_reconciliation.sql`; settlements are matched in integer paise against `payments` minus non-`FAILED` `refunds`, persisting breaks (`MISSING_PAYMENT`, `AMOUNT_MISMATCH`, `CURRENCY_MISMATCH`, `FEE_DISCREPANCY`, `SETTLEMENT_CONFLICT`) in `reconciliation_breaks`. Deferring M8 Streamlit and M9 Airflow.
