@@ -1,6 +1,6 @@
 # FinFlow Progress
 
-- **Current Milestone:** M5 — Deduplication & Idempotency
+- **Current Milestone:** M6 — Refunds, Reversals & Balance Invariants
 - **Status:** Completed
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
@@ -39,9 +39,17 @@
 - [x] Added CLI runner `src/finflow/dedup/cli.py` (`python -m finflow.dedup.cli --run-id <run_id>`)
 - [x] Added `tests/unit/test_dedup.py` and `tests/integration/test_dedup_idempotency.py` (gracefully skipping when Postgres is unreachable)
 
+## M6 Checklist
+- [x] Added forward migration `sql/migrations/004_refunds_reversals.sql` (`refunds` table with unique `refund_id`, FK → `payments(transaction_id)`, `BIGINT` `amount_paise > 0`, `CHAR(3)` currency, status `CHECK`, and `TIMESTAMPTZ` columns)
+- [x] Created `src/finflow/refunds/policy.py` enforcing parent payment existence, matching currency, cumulative refund cap `<= payment.amount_paise`, exact vs. conflicting duplicate `refund_id`, and integer-paise `compute_net_balance_paise`
+- [x] Created `src/finflow/refunds/loader.py` loading `REFUND` rows from `raw_records`, inserting valid refunds, skipping exact duplicates idempotently, and quarantining violations into `rejected_records`
+- [x] Added CLI runner `src/finflow/refunds/cli.py` (`python -m finflow.refunds.cli --run-id <run_id>`)
+- [x] Added `tests/unit/test_refunds.py` and `tests/integration/test_refunds_invariants.py` (gracefully skipping when Postgres is unreachable)
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
 - 2026-12-27: Completed M3 CSV ingestion and raw JSONB landing layer with forward migration `002_pipeline_runs_completed_status.sql`; deferring M4–M10 validation routing, deduplication, refunds, reconciliation, Airflow, and Streamlit.
 - 2026-12-27: Completed M4 Pydantic validation and `rejected_records` quarantine; using `ON CONFLICT (transaction_id) DO NOTHING` on `payments` inserts so M4 handles duplicate sample rows safely while deferring M5 deduplication conflict policies, M6 refunds, M7 reconciliation, M8 Streamlit, and M9 Airflow.
 - 2026-12-27: Completed M5 deduplication and idempotency with forward migration `003_dedup_conflicts.sql`; exact duplicates are skipped idempotently and conflicting duplicates are logged to `duplicate_conflicts` and quarantined in `rejected_records` without overwriting `payments`. Deferring M6–M9.
+- 2026-12-27: Completed M6 refunds, reversals, and balance invariants with forward migration `004_refunds_reversals.sql`; non-`FAILED` cumulative refunds are capped at `payment.amount_paise` in integer paise and violations are quarantined in `rejected_records`. Deferring M7–M9.
