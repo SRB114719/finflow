@@ -1,6 +1,6 @@
 # FinFlow Progress
 
-- **Current Milestone:** M4 — Validation & Rejected Records Quarantine
+- **Current Milestone:** M5 — Deduplication & Idempotency
 - **Status:** Completed
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
@@ -32,8 +32,16 @@
 - [x] Added CLI runner `src/finflow/validation/cli.py` (`python -m finflow.validation.cli --run-id <run_id>`)
 - [x] Added `tests/unit/test_validation.py` and `tests/integration/test_validation_quarantine.py` (gracefully skipping when Postgres is unreachable)
 
+## M5 Checklist
+- [x] Added forward migration `sql/migrations/003_dedup_conflicts.sql` (`duplicate_conflicts` audit table + idempotent partial unique index, preserving `001` and `002` checksums)
+- [x] Created `src/finflow/dedup/policy.py` classifying `INSERT`, `DUPLICATE_SKIP` (exact match), and `CONFLICT` (same `transaction_id`, differing contract fields)
+- [x] Created `src/finflow/dedup/loader.py` returning `DedupResult(run_id, inserted_count, duplicate_skipped_count, conflict_count)` and recording conflicts into `duplicate_conflicts` + `rejected_records`
+- [x] Added CLI runner `src/finflow/dedup/cli.py` (`python -m finflow.dedup.cli --run-id <run_id>`)
+- [x] Added `tests/unit/test_dedup.py` and `tests/integration/test_dedup_idempotency.py` (gracefully skipping when Postgres is unreachable)
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
 - 2026-12-27: Completed M3 CSV ingestion and raw JSONB landing layer with forward migration `002_pipeline_runs_completed_status.sql`; deferring M4–M10 validation routing, deduplication, refunds, reconciliation, Airflow, and Streamlit.
 - 2026-12-27: Completed M4 Pydantic validation and `rejected_records` quarantine; using `ON CONFLICT (transaction_id) DO NOTHING` on `payments` inserts so M4 handles duplicate sample rows safely while deferring M5 deduplication conflict policies, M6 refunds, M7 reconciliation, M8 Streamlit, and M9 Airflow.
+- 2026-12-27: Completed M5 deduplication and idempotency with forward migration `003_dedup_conflicts.sql`; exact duplicates are skipped idempotently and conflicting duplicates are logged to `duplicate_conflicts` and quarantined in `rejected_records` without overwriting `payments`. Deferring M6–M9.
