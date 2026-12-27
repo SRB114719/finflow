@@ -1,7 +1,7 @@
 # FinFlow Progress
 
-- **Current Milestone:** M9 — End-to-End Orchestration & Airflow DAG
-- **Status:** Completed
+- **Current Milestone:** M10 — Final Hardening, CI, Docs & Verification
+- **Status:** Completed (M1–M10 complete)
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
 ## M1 Checklist
@@ -67,6 +67,12 @@
 - [x] Created Airflow DAG `dags/finflow_daily_pipeline.py` wrapping the same stage functions with retries, dependencies, and optional Airflow imports
 - [x] Added `tests/unit/test_orchestration.py` and `tests/integration/test_full_pipeline.py` (gracefully skipping when Postgres is unreachable)
 
+## M10 Checklist
+- [x] Added `.github/workflows/ci.yml` with `lint-and-unit` and `postgres-integration` (`postgres:16` service container) jobs
+- [x] Upgraded `README.md` with architecture diagram, invariants, local setup, CLI reference, Streamlit dashboard, and Airflow DAG usage
+- [x] Completed hardening/hygiene audit (no hardcoded secrets, no float money math, `.gitignore` hygiene, `sql/migrations/001`–`005` untouched, all CLI `--help` checks passing)
+- [x] Verified `python -m ruff check .` and `python -m pytest -q`
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
@@ -77,3 +83,4 @@
 - 2026-12-27: Completed M7 settlement reconciliation with forward migration `005_settlement_reconciliation.sql`; settlements are matched in integer paise against `payments` minus non-`FAILED` `refunds`, persisting breaks (`MISSING_PAYMENT`, `AMOUNT_MISMATCH`, `CURRENCY_MISMATCH`, `FEE_DISCREPANCY`, `SETTLEMENT_CONFLICT`) in `reconciliation_breaks`. Deferring M8 Streamlit and M9 Airflow.
 - 2026-12-27: Completed M8 read-only reporting queries and Streamlit dashboard with zero-float integer-paise INR formatting and optional `[dashboard]` extra. Deferring M9 Airflow DAGs and M10 final hardening.
 - 2026-12-27: Completed M9 end-to-end pipeline orchestration and optional-Airflow DAG (`dags/finflow_daily_pipeline.py`); added `load_valid_payments=False` option on M4's `validate_and_quarantine_run` so M4 quarantines invalid payment rows while M5 owns `payments` insertion and conflict classification. Deferring M10 final hardening.
+- 2026-12-27: Completed M10 final hardening, GitHub Actions CI (unit + PostgreSQL 16 integration jobs), and portfolio-ready documentation without modifying `sql/migrations/001`–`005`.
