@@ -1,6 +1,6 @@
 # FinFlow Progress
 
-- **Current Milestone:** M3 — CSV Ingestion & Raw Data Storage
+- **Current Milestone:** M4 — Validation & Rejected Records Quarantine
 - **Status:** Completed
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
@@ -26,7 +26,14 @@
 - [x] Added CLI runner `src/finflow/ingestion/cli.py` (`python -m finflow.ingestion.cli --file ... --record-type ...`)
 - [x] Added `tests/unit/test_csv_ingestion.py` and `tests/integration/test_raw_ingestion.py` (gracefully skipping when Postgres is unreachable)
 
+## M4 Checklist
+- [x] Created `src/finflow/validation/validator.py` validating raw JSONB payloads against `PaymentRecord`, `RefundRecord`, and `SettlementRecord` with explicit formatted reasons
+- [x] Created `src/finflow/validation/quarantine.py` loading `raw_records` by `run_id`, inserting valid `PAYMENT` rows into `payments`, and quarantining invalid rows into `rejected_records`
+- [x] Added CLI runner `src/finflow/validation/cli.py` (`python -m finflow.validation.cli --run-id <run_id>`)
+- [x] Added `tests/unit/test_validation.py` and `tests/integration/test_validation_quarantine.py` (gracefully skipping when Postgres is unreachable)
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
 - 2026-12-27: Completed M3 CSV ingestion and raw JSONB landing layer with forward migration `002_pipeline_runs_completed_status.sql`; deferring M4–M10 validation routing, deduplication, refunds, reconciliation, Airflow, and Streamlit.
+- 2026-12-27: Completed M4 Pydantic validation and `rejected_records` quarantine; using `ON CONFLICT (transaction_id) DO NOTHING` on `payments` inserts so M4 handles duplicate sample rows safely while deferring M5 deduplication conflict policies, M6 refunds, M7 reconciliation, M8 Streamlit, and M9 Airflow.
