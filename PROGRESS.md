@@ -1,6 +1,6 @@
 # FinFlow Progress
 
-- **Current Milestone:** M7 — Settlement Reconciliation
+- **Current Milestone:** M8 — Read-Only Reporting Queries & Streamlit Dashboard
 - **Status:** Completed
 - **Money Invariant:** Store monetary amounts as integer paise (`int` / `BIGINT`), never floats.
 
@@ -53,6 +53,13 @@
 - [x] Added CLI runner `src/finflow/reconciliation/cli.py` (`python -m finflow.reconciliation.cli --run-id <run_id>`)
 - [x] Added `tests/unit/test_reconciliation.py` and `tests/integration/test_settlement_reconciliation.py` (gracefully skipping when Postgres is unreachable)
 
+## M8 Checklist
+- [x] Added optional `[dashboard]` extra (`streamlit>=1.38`) in `pyproject.toml`
+- [x] Created `src/finflow/reporting/formatter.py` for pure integer-paise INR formatting (zero float math)
+- [x] Created `src/finflow/reporting/queries.py` with read-only `SELECT` queries for pipeline runs, net balances, reconciliation summary/breaks, rejected records, and duplicate conflicts
+- [x] Created read-only Streamlit dashboard `src/finflow/dashboard/app.py` with KPI cards, tables, and clear offline/unconfigured DB messaging
+- [x] Added `tests/unit/test_reporting.py` and `tests/integration/test_reporting_queries.py` (gracefully skipping when Postgres is unreachable)
+
 ## Decisions Log
 - 2026-12-26: Scoped M1 strictly to contracts and synthetic CSV/manifest generation; deferring PostgreSQL, Airflow, and Streamlit to later milestones.
 - 2026-12-27: Completed M2 database foundation with raw SQL migrations tracked by SHA-256 checksum in `schema_migrations`; deferring M3–M10 ingestion, deduplication, refunds, reconciliation, Airflow, and Streamlit.
@@ -61,3 +68,4 @@
 - 2026-12-27: Completed M5 deduplication and idempotency with forward migration `003_dedup_conflicts.sql`; exact duplicates are skipped idempotently and conflicting duplicates are logged to `duplicate_conflicts` and quarantined in `rejected_records` without overwriting `payments`. Deferring M6–M9.
 - 2026-12-27: Completed M6 refunds, reversals, and balance invariants with forward migration `004_refunds_reversals.sql`; non-`FAILED` cumulative refunds are capped at `payment.amount_paise` in integer paise and violations are quarantined in `rejected_records`. Deferring M7–M9.
 - 2026-12-27: Completed M7 settlement reconciliation with forward migration `005_settlement_reconciliation.sql`; settlements are matched in integer paise against `payments` minus non-`FAILED` `refunds`, persisting breaks (`MISSING_PAYMENT`, `AMOUNT_MISMATCH`, `CURRENCY_MISMATCH`, `FEE_DISCREPANCY`, `SETTLEMENT_CONFLICT`) in `reconciliation_breaks`. Deferring M8 Streamlit and M9 Airflow.
+- 2026-12-27: Completed M8 read-only reporting queries and Streamlit dashboard with zero-float integer-paise INR formatting and optional `[dashboard]` extra. Deferring M9 Airflow DAGs and M10 final hardening.
